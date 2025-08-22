@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>قائمة مهامي</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body { background:#f8f9fa; }
+    .task-done { text-decoration: line-through; opacity:.7; }
+    .priority-low { border-right:5px solid #198754; }
+    .priority-medium { border-right:5px solid #ffc107; }
+    .priority-high { border-right:5px solid #dc3545; }
+  </style>
+</head>
+<body>
+  <div class="container py-4">
+    <div class="card shadow-lg rounded-4">
+      <div class="card-body">
+        <h3 class="mb-3 text-center">📋 قائمة مهامي</h3>
+
+        <!-- إضافة مهمة -->
+        <div class="row g-2 mb-3">
+          <div class="col-12">
+            <input id="taskInput" class="form-control" placeholder="أدخل مهمة جديدة">
+          </div>
+          <div class="col-6">
+            <select id="priority" class="form-select">
+              <option value="low">منخفضة</option>
+              <option value="medium" selected>متوسطة</option>
+              <option value="high">مرتفعة</option>
+            </select>
+          </div>
+          <div class="col-6">
+            <input type="time" id="hour" class="form-control">
+          </div>
+          <div class="col-12 d-grid">
+            <button type="button" id="addBtn" class="btn btn-primary">➕ إضافة</button>
+          </div>
+        </div>
+
+        <!-- لائحة المهام -->
+        <ul id="taskList" class="list-group"></ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const input=document.getElementById("taskInput"),
+          priority=document.getElementById("priority"),
+          hour=document.getElementById("hour"),
+          list=document.getElementById("taskList"),
+          addBtn=document.getElementById("addBtn");
+
+    let tasks = JSON.parse(localStorage.getItem("tasks")||"[]");
+
+    function uid(){ return Date.now()+Math.random().toString(16).slice(2); }
+
+    function save(){ localStorage.setItem("tasks", JSON.stringify(tasks)); }
+
+    function render(){
+      list.innerHTML="";
+      tasks.forEach(t=>{
+        const li=document.createElement("li");
+        li.className=`list-group-item d-flex justify-content-between align-items-center mb-2 rounded-3 ${t.done?"task-done":""} priority-${t.priority}`;
+        li.innerHTML=`
+          <div>
+            <input type="checkbox" class="form-check-input me-2" ${t.done?"checked":""} onchange="toggleTask('${t.id}')">
+            <span>${t.text} ${t.hour?`<small class='text-muted'>(🕒 ${t.hour})</small>`:""}</span>
+          </div>
+          <button class="btn btn-sm btn-danger" onclick="deleteTask('${t.id}')">🗑</button>
+        `;
+        list.prepend(li);
+      });
+    }
+
+    addBtn.onclick=()=>{
+      const txt=input.value.trim();
+      if(!txt) return;
+      tasks.push({
+        id:uid(), text:txt, done:false,
+        priority:priority.value, hour:hour.value
+      });
+      save(); render();
+      input.value=""; hour.value="";
+    };
+
+    function toggleTask(id){
+      tasks=tasks.map(t=>t.id===id?{...t,done:!t.done}:t);
+      save(); render();
+    }
+
+    function deleteTask(id){
+      tasks=tasks.filter(t=>t.id!==id);
+      save(); render();
+    }
+
+    render();
+  </script>
+</body>
+</html>
